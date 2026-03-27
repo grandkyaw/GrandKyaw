@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KyawTracker</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        :root { --bg: #1a1a1a; --card: #242424; --accent: #00ffcc; --text: #ffffff; }
+        body { font-family: sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 15px; }
+        .container { max-width: 450px; margin: auto; background: var(--card); padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        h2 { text-align: center; color: var(--accent); margin-top: 0; }
+        input { width: 100%; padding: 14px; margin: 10px 0; border-radius: 10px; border: 1px solid #333; background: #333; color: white; box-sizing: border-box; font-size: 16px; outline: none; }
+        input:focus { border-color: var(--accent); }
+        .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; background: var(--accent); color: black; font-size: 16px; }
+        .total-box { background: var(--accent); color: black; padding: 20px; border-radius: 12px; margin: 20px 0; text-align: center; font-size: 20px; font-weight: 800; }
+        .item { background: #333; padding: 15px; border-radius: 12px; margin-top: 10px; display: flex; justify-content: space-between; align-items: center; border-left: 5px solid var(--accent); }
+        .del-btn { color: #ff4d4d; background: none; border: none; font-size: 20px; cursor: pointer; padding-left: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>KyawTracker</h2>
+    <input type="text" id="name" placeholder="အမည်">
+    <input type="number" id="amount" placeholder="ပမာဏ (KS)">
+    <input type="date" id="date">
+    <button class="btn" onclick="addRecord()">စာရင်းသွင်းမည်</button>
+
+    <div class="total-box">
+        TOTAL: <span id="totalVal">0</span> KS
+    </div>
+
+    <div id="listBody"></div>
+</div>
+
+<script>
+    // Register Service Worker for PWA
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js');
+    }
+
+    document.getElementById('date').valueAsDate = new Date();
+    let records = JSON.parse(localStorage.getItem('kyaw_records')) || [];
+
+    function addRecord() {
+        const n = document.getElementById('name').value;
+        const a = document.getElementById('amount').value;
+        const d = document.getElementById('date').value;
+
+        if (n && a) {
+            records.unshift({ id: Date.now(), name: n, amount: parseInt(a), date: d });
+            updateUI();
+            document.getElementById('name').value = "";
+            document.getElementById('amount').value = "";
+        }
+    }
+
+    function deleteRecord(id) {
+        if(confirm("ဖျက်မှာ သေချာပါသလား?")) {
+            records = records.filter(r => r.id !== id);
+            updateUI();
+        }
+    }
+
+    function updateUI() {
+        localStorage.setItem('kyaw_records', JSON.stringify(records));
+        const list = document.getElementById('listBody');
+        let total = 0;
+        list.innerHTML = "";
+        
+        records.forEach(r => {
+            total += r.amount;
+            list.innerHTML += `
+                <div class="item">
+                    <span><b>${r.name}</b><br><small style="color:#888">${r.date}</small></span>
+                    <span style="text-align:right">
+                        <b>${r.amount.toLocaleString()}</b>
+                        <button class="del-btn" onclick="deleteRecord(${r.id})">×</button>
+                    </span>
+                </div>`;
+        });
+        document.getElementById('totalVal').innerText = total.toLocaleString();
+    }
+    updateUI();
+</script>
+</body>
+</html>
